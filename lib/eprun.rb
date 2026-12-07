@@ -17,7 +17,7 @@ module Eprun
 
   class << self
     def current_version
-      Fiber[:__eprun_current_version__]
+      Fiber[:__eprun_current_version__] || Eprun::UcdVersion.latest
     end
 
     def current_version=(new_version)
