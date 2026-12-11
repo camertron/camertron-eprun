@@ -1,3 +1,7 @@
+== 3.0.0
+* Remove `Eprun.current_version` and `Eprun.with_version` in favor of calling `Eprun::Normalizer.get` with the desired UCD version.
+  - Keeping track of a current version using fiber storage was causing issues in concurrent environments like web servers, and really isn't necessary.
+
 == 2.0.1
 * Fix bug in combining mark regex.
 

@@ -8,12 +8,8 @@ require "test/unit"
 require "eprun"
 
 class TestNormalizer < Test::Unit::TestCase
-  def test_get_uses_current_version
-    assert_equal Eprun::Normalizer.get.version.bare_string, Eprun.current_version.bare_string
-
-    Eprun.with_version(Eprun::UCD_VERSIONS[1]) do
-      assert_equal Eprun::Normalizer.get.version.bare_string, Eprun::UCD_VERSIONS[1]
-    end
+  def test_get_uses_latest_version
+    assert_equal Eprun::Normalizer.get.version.bare_string, Eprun::UcdVersion.latest.bare_string
   end
 
   def test_get_accepts_string_version_as_argument

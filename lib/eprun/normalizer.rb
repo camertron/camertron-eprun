@@ -34,7 +34,7 @@ module Eprun
     ]
 
     class << self
-      def get(version = Eprun.current_version)
+      def get(version = Eprun::UcdVersion.latest)
         version = Eprun::UcdVersion.get(version)
         cache[version.string] ||= new(version)
       end

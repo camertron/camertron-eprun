@@ -16,14 +16,6 @@ module Eprun
   autoload :V14_0_0, "eprun/v14_0_0"
 
   class << self
-    def current_version
-      Fiber[:__eprun_current_version__]
-    end
-
-    def current_version=(new_version)
-      Fiber[:__eprun_current_version__] = Eprun::UcdVersion.get(new_version)
-    end
-
     def normalize(*args)
       normalizer.normalize(*args)
     end
@@ -33,17 +25,7 @@ module Eprun
     end
 
     def normalizer
-      ::Eprun::Normalizer.get(current_version)
-    end
-
-    def with_version(temp_version)
-      old_version = current_version
-      self.current_version = temp_version
-      yield
-    ensure
-      self.current_version = old_version
+      ::Eprun::Normalizer.get
     end
   end
-
-  Eprun.current_version = Eprun::UcdVersion.latest
 end

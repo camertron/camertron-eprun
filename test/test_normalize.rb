@@ -14,8 +14,8 @@ class TestNormalize < Test::Unit::TestCase
   # false is about two times faster than true
   @@debug = false
 
-  def self.read_tests
-    test_cache[Eprun.current_version.string] ||= IO.readlines(Eprun.current_version.normalization_test_path)
+  def self.read_tests(ucd_version)
+    test_cache[ucd_version.string] ||= IO.readlines(ucd_version.normalization_test_path)
       .each_with_index.collect { |linedata, linenumber| [linedata, linenumber] }
       .reject { |line| line[0] =~ /^[\#@]/ }
       .collect do |line|
@@ -35,9 +35,8 @@ class TestNormalize < Test::Unit::TestCase
     string.codepoints.collect { |cp| cp.to_s(16).upcase.rjust(4, '0') }.join(" ")
   end
 
-  def self.generate_test_normalize(target, normalization, source, prechecked)
-    tests = read_tests
-    normalizer = Eprun::Normalizer.get
+  def self.generate_test_normalize(target, normalization, source, prechecked, normalizer)
+    tests = read_tests(normalizer.version)
 
     define_method "test_normalize_#{normalizer.version.underscored_string}_to_#{target}_from_#{source}_with_#{normalization}" do
       tests.each do |test|
@@ -63,48 +62,47 @@ class TestNormalize < Test::Unit::TestCase
   end
 
   ucd_versions.each do |ucd_version|
-    Eprun.with_version(ucd_version) do
-      # source; NFC; NFD; NFKC; NFKD
-      #
-      #    NFC
-      #      :NFC ==  toNFC(:source) ==  toNFC(:NFC) ==  toNFC(:NFD)
-      generate_test_normalize :NFC, :nfc, :source, nil
-      generate_test_normalize :NFC, :nfc, :NFC, :source
-      generate_test_normalize :NFC, :nfc, :NFD, :source
-      #      :NFKC ==  toNFC(:NFKC) ==  toNFC(:NFKD)
-      generate_test_normalize :NFKC, :nfc, :NFKC, nil
-      generate_test_normalize :NFKC, :nfc, :NFKD, :NFKC
-      #
-      #    NFD
-      #      :NFD ==  toNFD(:source) ==  toNFD(:NFC) ==  toNFD(:NFD)
-      generate_test_normalize :NFD, :nfd, :source, nil
-      generate_test_normalize :NFD, :nfd, :NFC, :source
-      generate_test_normalize :NFD, :nfd, :NFD, :source
-      #      :NFKD ==  toNFD(:NFKC) ==  toNFD(:NFKD)
-      generate_test_normalize :NFKD, :nfd, :NFKC, nil
-      generate_test_normalize :NFKD, :nfd, :NFKD, :NFKC
-      #
-      #    NFKC
-      #      :NFKC == toNFKC(:source) == toNFKC(:NFC) == toNFKC(:NFD) == toNFKC(:NFKC) == toNFKC(:NFKD)
-      generate_test_normalize :NFKC, :nfkc, :source, nil
-      generate_test_normalize :NFKC, :nfkc, :NFC, :source
-      generate_test_normalize :NFKC, :nfkc, :NFD, :source
-      generate_test_normalize :NFKC, :nfkc, :NFKC, :NFC
-      generate_test_normalize :NFKC, :nfkc, :NFKD, :NFD
-      #
-      #    NFKD
-      #      :NFKD == toNFKD(:source) == toNFKD(:NFC) == toNFKD(:NFD) == toNFKD(:NFKC) == toNFKD(:NFKD)
-      generate_test_normalize :NFKD, :nfkd, :source, nil
-      generate_test_normalize :NFKD, :nfkd, :NFC, :source
-      generate_test_normalize :NFKD, :nfkd, :NFD, :source
-      generate_test_normalize :NFKD, :nfkd, :NFKC, :NFC
-      generate_test_normalize :NFKD, :nfkd, :NFKD, :NFD
-    end
+    normalizer = Eprun::Normalizer.get(ucd_version)
+
+    # source; NFC; NFD; NFKC; NFKD
+    #
+    #    NFC
+    #      :NFC ==  toNFC(:source) ==  toNFC(:NFC) ==  toNFC(:NFD)
+    generate_test_normalize :NFC, :nfc, :source, nil, normalizer
+    generate_test_normalize :NFC, :nfc, :NFC, :source, normalizer
+    generate_test_normalize :NFC, :nfc, :NFD, :source, normalizer
+    #      :NFKC ==  toNFC(:NFKC) ==  toNFC(:NFKD)
+    generate_test_normalize :NFKC, :nfc, :NFKC, nil, normalizer
+    generate_test_normalize :NFKC, :nfc, :NFKD, :NFKC, normalizer
+    #
+    #    NFD
+    #      :NFD ==  toNFD(:source) ==  toNFD(:NFC) ==  toNFD(:NFD)
+    generate_test_normalize :NFD, :nfd, :source, nil, normalizer
+    generate_test_normalize :NFD, :nfd, :NFC, :source, normalizer
+    generate_test_normalize :NFD, :nfd, :NFD, :source, normalizer
+    #      :NFKD ==  toNFD(:NFKC) ==  toNFD(:NFKD)
+    generate_test_normalize :NFKD, :nfd, :NFKC, nil, normalizer
+    generate_test_normalize :NFKD, :nfd, :NFKD, :NFKC, normalizer
+    #
+    #    NFKC
+    #      :NFKC == toNFKC(:source) == toNFKC(:NFC) == toNFKC(:NFD) == toNFKC(:NFKC) == toNFKC(:NFKD)
+    generate_test_normalize :NFKC, :nfkc, :source, nil, normalizer
+    generate_test_normalize :NFKC, :nfkc, :NFC, :source, normalizer
+    generate_test_normalize :NFKC, :nfkc, :NFD, :source, normalizer
+    generate_test_normalize :NFKC, :nfkc, :NFKC, :NFC, normalizer
+    generate_test_normalize :NFKC, :nfkc, :NFKD, :NFD, normalizer
+    #
+    #    NFKD
+    #      :NFKD == toNFKD(:source) == toNFKD(:NFC) == toNFKD(:NFD) == toNFKD(:NFKC) == toNFKD(:NFKD)
+    generate_test_normalize :NFKD, :nfkd, :source, nil, normalizer
+    generate_test_normalize :NFKD, :nfkd, :NFC, :source, normalizer
+    generate_test_normalize :NFKD, :nfkd, :NFD, :source, normalizer
+    generate_test_normalize :NFKD, :nfkd, :NFKC, :NFC, normalizer
+    generate_test_normalize :NFKD, :nfkd, :NFKD, :NFD, normalizer
   end
 
-  def self.generate_test_check_true(source, normalization)
-    tests = read_tests
-    normalizer = Eprun::Normalizer.get
+  def self.generate_test_check_true(source, normalization, normalizer)
+    tests = read_tests(normalizer.version)
 
     define_method "test_check_true_#{normalizer.version.underscored_string}_#{source}_as_#{normalization}" do
       tests.each do |test|
@@ -122,16 +120,8 @@ class TestNormalize < Test::Unit::TestCase
     end
   end
 
-  def one_false_check_test(test, compare_column, check_column, test_form, line)
-    if test[check_column - 1] != test[compare_column - 1]
-      actual = test[check_column - 1].normalized?(test_form)
-      assert_equal(false, actual, "failed on line #{line + 1} (#{test_form})")
-    end
-  end
-
-  def self.generate_test_check_false(source, compare, normalization)
-    tests = read_tests
-    normalizer = Eprun::Normalizer.get
+  def self.generate_test_check_false(source, compare, normalization, normalizer)
+    tests = read_tests(normalizer.version)
 
     define_method "test_check_false_#{normalizer.version.underscored_string}_#{source}_as_#{normalization}" do
       tests.each do |test|
@@ -152,29 +142,29 @@ class TestNormalize < Test::Unit::TestCase
   end
 
   ucd_versions.each do |ucd_version|
-    Eprun.with_version(ucd_version) do
-      generate_test_check_true :NFC, :nfc
-      generate_test_check_true :NFD, :nfd
-      generate_test_check_true :NFKC, :nfc
-      generate_test_check_true :NFKC, :nfkc
-      generate_test_check_true :NFKD, :nfd
-      generate_test_check_true :NFKD, :nfkd
+    normalizer = Eprun::Normalizer.get(ucd_version)
 
-      generate_test_check_false :source, :NFD, :nfd
-      generate_test_check_false :NFC, :NFD, :nfd
-      generate_test_check_false :NFKC, :NFKD, :nfd
-      generate_test_check_false :source, :NFC, :nfc
-      generate_test_check_false :NFD, :NFC, :nfc
-      generate_test_check_false :NFKD, :NFKC, :nfc
-      generate_test_check_false :source, :NFKD, :nfkd
-      generate_test_check_false :NFC, :NFKD, :nfkd
-      generate_test_check_false :NFD, :NFKD, :nfkd
-      generate_test_check_false :NFKC, :NFKD, :nfkd
-      generate_test_check_false :source, :NFKC, :nfkc
-      generate_test_check_false :NFC, :NFKC, :nfkc
-      generate_test_check_false :NFD, :NFKC, :nfkc
-      generate_test_check_false :NFKD, :NFKC, :nfkc
-    end
+    generate_test_check_true :NFC, :nfc, normalizer
+    generate_test_check_true :NFD, :nfd, normalizer
+    generate_test_check_true :NFKC, :nfc, normalizer
+    generate_test_check_true :NFKC, :nfkc, normalizer
+    generate_test_check_true :NFKD, :nfd, normalizer
+    generate_test_check_true :NFKD, :nfkd, normalizer
+
+    generate_test_check_false :source, :NFD, :nfd, normalizer
+    generate_test_check_false :NFC, :NFD, :nfd, normalizer
+    generate_test_check_false :NFKC, :NFKD, :nfd, normalizer
+    generate_test_check_false :source, :NFC, :nfc, normalizer
+    generate_test_check_false :NFD, :NFC, :nfc, normalizer
+    generate_test_check_false :NFKD, :NFKC, :nfc, normalizer
+    generate_test_check_false :source, :NFKD, :nfkd, normalizer
+    generate_test_check_false :NFC, :NFKD, :nfkd, normalizer
+    generate_test_check_false :NFD, :NFKD, :nfkd, normalizer
+    generate_test_check_false :NFKC, :NFKD, :nfkd, normalizer
+    generate_test_check_false :source, :NFKC, :nfkc, normalizer
+    generate_test_check_false :NFC, :NFKC, :nfkc, normalizer
+    generate_test_check_false :NFD, :NFKC, :nfkc, normalizer
+    generate_test_check_false :NFKD, :NFKC, :nfkc, normalizer
   end
 
   def utf8(str)

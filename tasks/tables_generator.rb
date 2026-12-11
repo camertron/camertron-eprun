@@ -80,11 +80,7 @@ module EprunTasks
       # recalculate composition_exclusions
       composition_exclusions = decomposition_table.keys - composition_table.values
 
-      accent_array = combining_classes.keys +
-        composition_table.keys.collect(&:last) +
-        decomposition_table.filter_map do |key, value|
-          next key if value.all? { |c| combining_classes.fetch(c, 0) != 0 }
-        end
+      accent_array = combining_classes.keys + composition_table.keys.collect(&:last)
 
       composition_starters = composition_table.keys.collect(&:first)
 
@@ -97,6 +93,8 @@ module EprunTasks
       decomposition_table.each do |k, v|
         accent_array << k if starter_accents.include? v.first
         accent_array << k if starter_accents.include? decomposition_table[v.first]&.first
+        # include characters that decompose so that the first part is an accent (Tibetan)
+        accent_array << k if combining_classes[v.first]
       end
 
       # expand decomposition table values
